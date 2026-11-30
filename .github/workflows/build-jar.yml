@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
 
           echo "All jars produced by Gradle:"
-          find . -type f -name '*.jar' -print -exec ls -lh {} ;
+          find . -type f -name '*.jar' -print
 
           plugin_jar=""
           while IFS= read -r jar; do
