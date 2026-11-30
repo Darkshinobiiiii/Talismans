@@ -2,7 +2,8 @@ group = "com.willfp"
 version = rootProject.version
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.8-R0.1-SNAPSHOT")
+    // Paper's 26.3 API uses the new version scheme and requires Java 25.
+    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
 
     implementation("com.willfp:ecomponent:1.5.0")
 
