@@ -33,42 +33,52 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build the shaded plugin jar
+      - name: Build the plugin and official Libreforge shaded jar
         run: ./gradlew clean build libreforgeJar --no-daemon --no-parallel --full-stacktrace -Dorg.gradle.jvmargs=-Xmx3g
 
-      - name: Find and verify the Talismans plugin jar
+      - name: Find, verify, and package both required jars
         shell: bash
         run: |
           set -euo pipefail
 
-          echo "Jars produced by Gradle:"
-          find . -type f -path '*/build/libs/*.jar' -print -exec ls -lh {} \;
+          echo "All jars produced by Gradle:"
+          find . -type f -name '*.jar' -print -exec ls -lh {} ;
 
           plugin_jar=""
           while IFS= read -r jar; do
             if unzip -Z1 "$jar" | grep -qx 'plugin.yml'; then
               plugin_jar="$jar"
+              break
             fi
-          done < <(find . -type f -path '*/build/libs/*.jar' | sort)
+          done < <(find . -type f -name '*.jar' | sort)
 
           if [[ -z "$plugin_jar" ]]; then
-            echo "::error::No plugin jar containing plugin.yml was produced."
+            echo "::error::No Talismans plugin jar containing plugin.yml was produced."
+            exit 1
+          fi
+
+          libreforge_jar="$(find . -type f -name 'libreforge-*-shadow.jar' | sort | head -n 1)"
+          if [[ -z "$libreforge_jar" ]]; then
+            echo "::error::The official libreforgeJar task did not produce libreforge-*-shadow.jar."
             exit 1
           fi
 
           unzip -p "$plugin_jar" plugin.yml > plugin-descriptor.yml
           grep -q '^version: 2026\.48$' plugin-descriptor.yml
           grep -q '^api-version: 26\.3$' plugin-descriptor.yml
+          unzip -tq "$libreforge_jar"
 
           mkdir -p dist
           cp "$plugin_jar" dist/Talismans-2026.48.jar
-          echo "Verified $plugin_jar"
-          ls -lh dist/Talismans-2026.48.jar
+          cp "$libreforge_jar" dist/libreforge-2026.48-shadow.jar
 
-      - name: Upload Talismans 2026.48 jar
+          echo "Final plugin + Libreforge package:"
+          ls -lh dist/
+
+      - name: Upload Talismans and Libreforge jars
         uses: actions/upload-artifact@v4
         with:
-          name: Talismans-2026.48-Minecraft-26.3
-          path: dist/Talismans-2026.48.jar
+          name: Talismans-2026.48-Minecraft-26.3-with-Libreforge
+          path: dist/*.jar
           if-no-files-found: error
           retention-days: 30
